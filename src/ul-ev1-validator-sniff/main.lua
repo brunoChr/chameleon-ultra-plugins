@@ -72,6 +72,15 @@ end
 
 local before = snapshot()
 
+-- Context (only labels the log) --------------------------------------------------
+-- Two menus before the duration prompt: where the validation happens and what kind
+-- of trip it is, so the copied report is tagged without editing it on the phone.
+local where = ui.input("Where is this validation?", { type = "choice", choices = { "Metro", "Bus" }, default = "Metro" })
+if where == nil then return end
+local trip = ui.input("What kind of trip is it?", { type = "choice",
+  choices = { "Normal", "Correspondance (transfer)" }, default = "Normal" })
+if trip == nil then return end
+
 -- Duration ---------------------------------------------------------------------
 
 local answer = ui.input("How long should the sniff run, in seconds (1-30)?\n" ..
@@ -227,6 +236,20 @@ local function describeReader(f)
   if b0 == 0x4B then return "VCSL", "vcsl" end
   if b0 == 0x1A then return "ULC AUTH part 1", "ulcauth" end
   if b0 == 0xAF then return "ULC AUTH part 2", "ulcauth" end
+  if b0 == 0x6A then
+    -- Apple Enhanced Contactless Polling: proprietary frame a transit reader (e.g. a Conduent
+    -- validator) sends between polling frames so Apple devices can pre-select a pass
+    -- (6A ver cfg type subtype [TCI 3 B][extra] CRC_A). Not emitted by phones for this type.
+    local ver, cfg, ty, sub = d[2], d[3], d[4], d[5]
+    if ver == 0x02 and cfg and ty and sub and #d >= 10 then
+      local len = cfg & 0x0F
+      local typeName = ({ [0x01] = "Transit", [0x02] = "Access", [0x03] = "Identity", [0x05] = "AirDrop" })[ty] or "?"
+      local extra = (len > 3 and #d >= 11) and (", data " .. hex(d, 9, math.min(#d - 2, 8 + len))) or ""
+      return string.format("Apple ECP v2: type %02X (%s), subtype %02X, TCI %s%s", ty, typeName, sub,
+        hex(d, 6, 8), extra), "ecp"
+    end
+    return "Apple ECP " .. hex(d, 2, #d - 2), "ecp"
+  end
   return "unknown command " .. hex(d, 1, #d - 2), "unknown"
 end
 
@@ -270,7 +293,7 @@ end
 
 local ORDER = { "REQA", "WUPA", "ANTICOLL CL1", "ANTICOLL CL2", "ANTICOLL CL3", "SELECT CL1", "SELECT CL2",
   "SELECT CL3", "HALT", "RATS", "GET_VERSION", "READ", "FAST_READ", "WRITE", "COMPAT_WRITE", "READ_CNT",
-  "INCR_CNT", "PWD_AUTH", "READ_SIG", "CHECK_TEARING", "VCSL", "ULC AUTH", "unknown", "malformed", "other" }
+  "INCR_CNT", "PWD_AUTH", "READ_SIG", "CHECK_TEARING", "VCSL", "ULC AUTH", "Apple ECP", "unknown", "malformed", "other" }
 local counts = {}
 for _, name in ipairs(ORDER) do counts[name] = 0 end
 -- pairing kind -> summary name
@@ -278,7 +301,7 @@ local KIND_LABEL = { ["ANTICOLL CL1"] = "ANTICOLL CL1", ["ANTICOLL CL2"] = "ANTI
   ["SELECT CL1"] = "SELECT CL1", ["SELECT CL2"] = "SELECT CL2", ["SELECT CL3"] = "SELECT CL3", HALT = "HALT", RATS = "RATS",
   reqa = "REQA", wupa = "WUPA", version = "GET_VERSION", read = "READ", fastread = "FAST_READ", write = "WRITE",
   compat = "COMPAT_WRITE", cnt = "READ_CNT", incr = "INCR_CNT", auth = "PWD_AUTH", sig = "READ_SIG",
-  tear = "CHECK_TEARING", vcsl = "VCSL", ulcauth = "ULC AUTH", unknown = "unknown", malformed = "malformed" }
+  tear = "CHECK_TEARING", vcsl = "VCSL", ulcauth = "ULC AUTH", ecp = "Apple ECP", unknown = "unknown", malformed = "malformed" }
 local pagesRead, pagesWritten, auths = {}, {}, {}
 local ack, nak, crcOk, crcBad, crcNone, crcNotCaptured, parityBad = 0, 0, 0, 0, 0, 0, 0
 
@@ -346,6 +369,7 @@ if bufferFull then note = " (CAPTURE TRUNCATED: the firmware's 3800-byte buffer 
 elseif truncated then note = " (CAPTURE MAY BE TRUNCATED: a frame is cut off at the end)" end
 add(string.format("UL EV1 Validator Sniff - %d s, %d frames%s", seconds, #frames, note))
 add("Order only: the capture carries no timestamps.")
+add("Context: " .. tostring(where) .. " / " .. tostring(trip) .. " trip")
 if fw and not fw.legacyProtocol then
   add(string.format("Device: firmware %d.%d, git %s", math.floor(fw.version / 256), fw.version % 256,
     tostring(attempt(device.getGitCommitHash, "?"))))
