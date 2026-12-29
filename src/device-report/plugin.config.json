@@ -1,0 +1,7 @@
+{
+  "id": "7d3f1c2a-5b4e-4c8a-9e6f-1a2b3c4d5e6f",
+  "name": "Device Report",
+  "description": "Shows firmware, battery, capabilities, T55xx password behaviour and slot state of the connected Chameleon Ultra. Read-only.",
+  "output": "dist/plugin.plugin.json",
+  "compress": false
+}

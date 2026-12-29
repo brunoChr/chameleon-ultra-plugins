@@ -1,0 +1,13 @@
+{
+  "format": "chameleon-ultra-gui-marketplace",
+  "version": 1,
+  "name": "brunoChr Chameleon plugins",
+  "plugins": [
+    {
+      "id": "device-report",
+      "path": "plugins/device-report.plugin.json",
+      "version": "ba0da2af",
+      "author": "brunoChr"
+    }
+  ]
+}
