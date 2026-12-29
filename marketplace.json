@@ -8,6 +8,12 @@
       "path": "plugins/device-report.plugin.json",
       "version": "ba0da2af",
       "author": "brunoChr"
+    },
+    {
+      "id": "ul-ev1-validator-sniff",
+      "path": "plugins/ul-ev1-validator-sniff.plugin.json",
+      "version": "87a1aa78",
+      "author": "brunoChr"
     }
   ]
 }

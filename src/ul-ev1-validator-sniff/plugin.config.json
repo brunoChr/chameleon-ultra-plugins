@@ -1,0 +1,7 @@
+{
+  "id": "2f9904ad-6837-4127-a844-aa8b7af9a880",
+  "name": "UL EV1 Validator Sniff",
+  "description": "Sniffs what a reader does to the emulated Ultralight while the Chameleon stays the card: labelled transcript (commands, pages read/written, PWD_AUTH password), CRC/parity checks and a before/after page diff. Read-only; the log is copied from a text field.",
+  "output": "dist/plugin.plugin.json",
+  "compress": false
+}

@@ -19,6 +19,7 @@ Then install a plugin from the list; updates are offered automatically whenever 
 | ID | Name | What it does | Device needed |
 |---|---|---|---|
 | `device-report` | Device Report | Read-only report: firmware, git hash, chip ID, battery, capability commands (T55xx write features / extended battery), T55xx password behaviour, active slot and per-slot types/state | yes |
+| `ul-ev1-validator-sniff` | UL EV1 Validator Sniff | Observe-only: sniffs the running Ultralight emulation while a reader (validator, phone) talks to it — labelled transcript (commands, pages read/written with data, PWD_AUTH password), CRC/parity checks, before/after page diff; log copied from a pre-filled text field | yes (emulator mode, Ultralight slot) |
 
 Source for each plugin lives in `src/<id>/` (official template layout: `main.lua`, `plugin.config.json`,
 `build-plugin.js`, LuaLS declarations). Built envelopes are committed as `plugins/<id>.plugin.json`.
@@ -26,7 +27,7 @@ Source for each plugin lives in `src/<id>/` (official template layout: `main.lua
 ## Add or update a plugin
 
 ```
-node src/<id>/build-plugin.js                       # -> src/<id>/dist/plugin.plugin.json
+node src/<id>/build-plugin.js src/<id>           # -> src/<id>/dist/plugin.plugin.json
 cp src/<id>/dist/plugin.plugin.json plugins/<id>.plugin.json
 node build-marketplace.js                           # regenerate marketplace.json (CI does this on push too)
 ```
